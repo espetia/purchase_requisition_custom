@@ -160,6 +160,11 @@ EOF
   (link to the requisition + lines with their `attached`/`support_file` downloads), shown only when
   `custom_requisition_id` is set. A non-manager Warehouse Agent only sees there the lines of requisitions they
   can see (own or department, line rule).
+  A second, separate inherit in the same file (`view_purchase_order_form_readonly_uom`) makes `product_uom`
+  `readonly="1"` in the `order_line` tree and form of **every** PO (not only requisition-linked ones): when a
+  product is picked in the form, the unit comes from the native product onchange; lines created by code (e.g. the
+  Create PO wizard, which copies the requisition line's unit) keep the unit they were given. The static `readonly` overrides the native `attrs` domain;
+  `force_save="1"` (native in the tree, added in the form) keeps the onchange value on save. View-only rule.
 - **`expense.register`** (`models/expense_register.py`, `_inherit` of `minor_expenses`' own model) — adds
   `custom_requisition_id` back-link, mirroring the `purchase.order` inherit above.
 
@@ -271,7 +276,13 @@ menus live in `views/<catalog>_views.xml` under `purchase.menu_purchase_config` 
   `attached_2`/`attached_3` columns are `optional="hide"` in the list (also in the PO's "Requisition Details" tree,
   whose read-only line form uses the same Product and Supplier | Attachments rows, then Payment | Support). The popup
   inherits the `line_ids` `readonly` attrs (`can_edit_lines`), so lines are read-only once the requisition leaves
-  `draft`, except in `preauthorized` for Warehouse Agents/Purchase Managers. The
+  `draft`, except in `preauthorized` for Warehouse Agents/Purchase Managers. In the popup, `product_uom_id` is
+  read-only while a `product_id` is set: `_onchange_product_id` loads the product's purchase UoM (`uom_po_id or
+  uom_id`, like the native PO line), replacing any previous value (the quantity is **not** converted, it could become a fraction; when a different
+  unit was already set, the onchange returns a warning naming both units and asking to check the quantity); without a product (lines may be sent for
+  authorization without one) it stays editable, and clearing the product keeps the unit. The field carries
+  `force_save="1"` because the web client does not send read-only fields, so the onchange value would otherwise be
+  lost on save. This is a **view-only** rule: no constraint, so imports/API/code may still write any UoM. The
   wizard line trees (`wizard/*_views.xml`) reuse the line fields and pick up label changes automatically.
 - **Header**: `department_id` only offers the departments of its field `domain` (`_department_domain()`, evaluated
   per user when the view's fields load: all departments for Purchase Managers, otherwise the user's own — not a

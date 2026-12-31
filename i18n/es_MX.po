@@ -1424,6 +1424,16 @@ msgstr ""
 "administrador que los configure en Compras > Configuración > Departamentos."
 
 #. module: purchase_requisition_custom
+#: code:addons/purchase_requisition_custom/models/requisition_line.py:0
+#, python-format
+msgid ""
+"The unit of measure changed from \"%s\" to \"%s\", the unit this product is "
+"purchased in. The quantity was not converted, please check it."
+msgstr ""
+"La unidad de medida cambió de \"%s\" a \"%s\", la unidad de compra de este "
+"producto. La cantidad no se convirtió, por favor revísela."
+
+#. module: purchase_requisition_custom
 #: model:ir.model.constraint,message:purchase_requisition_custom.constraint_purchase_requisition_keyword_name_unique
 msgid "This keyword already exists."
 msgstr "Esta palabra clave ya existe."
@@ -1442,6 +1452,12 @@ msgstr "Tipo de actividad de excepción registrada."
 #: model:ir.model.fields,field_description:purchase_requisition_custom.field_purchase_requisition_line_custom__product_uom_id
 msgid "Unit of Measure"
 msgstr "Unidad de Medida"
+
+#. module: purchase_requisition_custom
+#: code:addons/purchase_requisition_custom/models/requisition_line.py:0
+#, python-format
+msgid "Unit of Measure changed"
+msgstr "Unidad de Medida modificada"
 
 #. module: purchase_requisition_custom
 #: model:ir.model.fields,field_description:purchase_requisition_custom.field_purchase_requisition_custom__message_unread

@@ -194,6 +194,29 @@ class PurchaseRequisitionLineCustom(models.Model):
         for line in self:
             line.currency_id = self.env.company.currency_id
 
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        """
+        Loads the product's purchase unit of measure (falling back to its
+        default one), like the native purchase order line. The form makes the
+        field read-only while a product is set, so the unit always comes from
+        the product. Clearing the product keeps the current unit.
+        When this replaces a different unit already set on the line, the
+        quantity is not converted (it could become a fraction): a warning
+        asks the user to check it.
+        """
+        if not self.product_id:
+            return
+        old_uom = self.product_uom_id
+        new_uom = self.product_id.uom_po_id or self.product_id.uom_id
+        self.product_uom_id = new_uom
+        if old_uom and old_uom != new_uom:
+            return {'warning': {
+                'title': _("Unit of Measure changed"),
+                'message': _('The unit of measure changed from "%s" to "%s", the unit this product is purchased in. '
+                             'The quantity was not converted, please check it.') % (old_uom.name, new_uom.name),
+            }}
+
     @api.constrains('payment_method_id', 'requisition_id')
     def _check_payment_method_required(self):
         """

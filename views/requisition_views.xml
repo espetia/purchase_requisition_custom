@@ -100,7 +100,8 @@
                                                 <label for="product_qty"/>
                                                 <div class="o_row">
                                                     <field name="product_qty"/>
-                                                    <field name="product_uom_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                                                    <field name="product_uom_id" options="{'no_create': True, 'no_create_edit': True}"
+                                                           attrs="{'readonly': [('product_id', '!=', False)]}" force_save="1"/>
                                                 </div>
                                             </group>
                                             <group>
