@@ -87,6 +87,7 @@
                                 <field name="expiration_date" attrs="{'readonly': ['|', ('state', '!=', 'draft'), ('approval_status', '=', 'in_progress')]}"/>
                                 <field name="requires_vehicle" invisible="1"/>
                                 <field name="vehicle_id" attrs="{'invisible': [('requires_vehicle', '=', False)], 'required': [('requires_vehicle', '=', True)], 'readonly': ['|', ('state', '!=', 'draft'), ('approval_status', '=', 'in_progress')]}" options="{'no_create': True, 'no_create_edit': True}"/>
+                                <field name="done_date" attrs="{'invisible': [('done_date', '=', False)]}"/>
                             </group>
                         </group>
                         <notebook>
@@ -244,6 +245,7 @@
                     <field name="rubro_id"/>
                     <field name="expiration_date"/>
                     <field name="create_date"/>
+                    <field name="done_date" optional="show"/>
                     <field name="approval_status" widget="badge" optional="show" decoration-warning="approval_status == 'in_progress'"
                            decoration-success="approval_status == 'approved'" decoration-danger="approval_status == 'rejected'"/>
                     <field name="current_approver_id" optional="show"/>

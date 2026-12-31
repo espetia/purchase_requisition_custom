@@ -185,6 +185,12 @@ in `security/security.xml` and `security/ir.model.access.csv`:
   with `readonly` attrs. In `preauthorized` the lines can only be modified by Warehouse Agents/Purchase Managers
   (so they can complete the missing products before `quote`): `_check_lines_editable()` server-side, and the
   non-stored `can_edit_lines` compute driving the `line_ids` `readonly` attrs.
+- **Delivery date** (`done_date`, "Delivered On", readonly): the same `write()`, after its checks, stamps the current
+  time on the records that move into `done` (re-writing `done` keeps the date) and clears it on any other state, so
+  it holds the **last** delivery; `create()` stamps it when created directly in `done`. It is the moment someone
+  marked the requisition as Delivered, not the physical receipt. Deliberately not a stored compute: installing it
+  would have stamped every old delivered requisition with the install date. A requisition in `done` only leaves it
+  by hand (statusbar, kanban): the PO sync and both wizards below never move it, so they never clear the date.
 - **Authorization chain** (`requisition.py`): `action_send_for_approval()` (button "Send for Approval", requires
   write access) copies `rubro_id.approver_ids` into `approval_ids`, sets `approval_status='in_progress'` and
   notifies the first approver (`email_template_requisition_approval_request` + a to-do activity, scheduled with the
@@ -206,13 +212,14 @@ in `security/security.xml` and `security/ir.model.access.csv`:
   changes: if every PO on the requisition is `purchase`/`done` → requisition becomes `authorized`; if every
   PO is `cancel`/`reject` → requisition becomes `cancel`. This uses `sudo()` deliberately so the state
   transition isn't blocked by the same-user's own group check above — when touching this logic, keep the
-  `sudo()` (see commit `190fbc5`) rather than removing it to "fix" a permission error.
+  `sudo()` (see commit `190fbc5`) rather than removing it to "fix" a permission error. A requisition already in
+  `done` is skipped (its `state` read with `sudo()`, so the check needs no access to the requisition).
 - `CreateExpenseWizard.action_create_expense()` (see below) is a **second, independent path** to
   `authorized`: relating even one Minor Expense flips the requisition to `authorized` immediately, regardless
-  of whether other lines are still unresolved. Unlike the PO-driven sync above, this write is **not**
-  `sudo()`'d — the wizard is only reachable by a Purchase Manager, who already passes the `write()` group
-  check on their own. There is no reverse sync: cancelling/deleting the `expense.register` afterward does not
-  revert the requisition's state.
+  of whether other lines are still unresolved (unless it is already `done`, which it never leaves). Unlike the
+  PO-driven sync above, this write is **not** `sudo()`'d — the wizard is only reachable by a Purchase Manager, who
+  already passes the `write()` group check on their own. There is no reverse sync: cancelling/deleting the
+  `expense.register` afterward does not revert the requisition's state.
 - **"Requires Additional Information" tag** (`requires_additional_info`, readonly Boolean, no `tracking`): the
   `message_post()` override checks the *created* message and, only for "Send message" posts (`message_type ==
   'comment'` with subtype `mail.mt_comment`; internal notes, system notes and incoming e-mails are ignored), calls
@@ -319,7 +326,8 @@ of this one, so it is only set when present in `_fields`.
   vendor's PO lines get `po_line_id` back-linked (the others remain competing quotes under the same
   agreement, so their "Requisition Details" page shows the requisition link but no lines). Immediately calls `pr.action_in_progress()` to confirm the native requisition.
 
-Both flows flip the custom requisition's `state` to `waiting` once every one of its lines has a `po_line_id`.
+Both flows flip the custom requisition's `state` to `waiting` once every one of its lines has a `po_line_id`, except
+when it is already `done` (it stays there; the PO and the links are still created).
 
 ### Minor Expense wizard (`wizard/create_expense_wizard.py`)
 
@@ -337,7 +345,8 @@ single Minor Expense can bundle lines with different products. `action_create_ex
 2. Replicates `expense.register`'s own fund-lookup onchange manually (`expense.fund` search by
    `manager_ids`), since `create()` never fires onchanges.
 3. Creates the `expense.register` with `custom_requisition_id` set, stamps `expense_register_id` back onto
-   every selected line, then writes `state='authorized'` on the requisition (see state machine notes above).
+   every selected line, then writes `state='authorized'` on the requisition unless it is already `done` (see
+   state machine notes above).
 
 The wizard's `user_id` field ("Employee") is fixed to the acting manager and not editable — this is
 deliberate, not an oversight: `minor_expenses` has its own `ir.rule`s scoped to `user_id = user.id` (and an
@@ -401,3 +410,6 @@ department (`need_rubro=True`, since `rubro_id` used to be required) and then en
 itself could not apply during the upgrade. Making a field `required=True` on a table with existing rows needs
 the same treatment, otherwise those records can't be saved from the form. `15.0.1.2.0/post-migrate.py` does the
 same for the required line field `consult_list_id` (default "General" consult list).
+`15.0.1.3.0/post-migrate.py` fills `done_date` of the delivered requisitions from the chatter (last `state`
+tracking to "Delivered"/"Entregado": the stored value is the label in the acting user's language, not `done`) in
+plain SQL, so `write_date` and the chatter do not change; delivered requisitions without that history stay empty.

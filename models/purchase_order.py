@@ -40,6 +40,8 @@ class PurchaseOrder(models.Model):
         Overrides the write method to update the state of the associated custom requisition
         when the purchase order state changes. If all POs are 'purchase' or 'done', the
         requisition is 'authorized'. If all are 'cancel' or 'reject', it is 'cancel'.
+        A delivered ('done') requisition is never moved: only a manual change takes
+        it out of that state.
         """
         # Warehouse Agent field restrictions
         is_warehouse = self.env.user.has_group('purchase_requisition_custom.group_purchase_requisition_warehouse')
@@ -56,7 +58,9 @@ class PurchaseOrder(models.Model):
         if 'state' in vals:
             for order in self:
                 req = order.custom_requisition_id
-                if req:
+                # a delivered requisition only leaves 'done' by hand; sudo() so this
+                # check does not need read access to the requisition
+                if req and req.sudo().state != 'done':
                     all_pos = req.purchase_order_ids
                     if all_pos:
                         states = [po.state for po in all_pos]

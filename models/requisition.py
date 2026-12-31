@@ -70,6 +70,9 @@ class PurchaseRequisitionCustom(models.Model):
     requires_vehicle = fields.Boolean(related='rubro_id.requires_vehicle')
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
     expiration_date = fields.Date(string='Expiration Date', required=True)
+    done_date = fields.Datetime(
+        string='Delivered On', readonly=True, copy=False,
+        help="When the requisition was last marked as Delivered. It is cleared if the requisition leaves that state.")
     state = fields.Selection([
         ('draft', 'Request'),
         ('preauthorized', 'Pre-authorized'),
@@ -607,6 +610,15 @@ class PurchaseRequisitionCustom(models.Model):
                 if to_reset:
                     to_reset.sudo().activity_unlink(['mail.mail_activity_data_todo'])
                     super(PurchaseRequisitionCustom, to_reset).write({'approval_status': 'not_sent'})
+            # done_date keeps the last time the requisition was marked as Delivered
+            if vals['state'] == 'done':
+                newly_done = self.filtered(lambda r: r.state != 'done')
+                if newly_done:
+                    super(PurchaseRequisitionCustom, newly_done).write({'done_date': fields.Datetime.now()})
+            else:
+                undone = self.filtered('done_date')
+                if undone:
+                    super(PurchaseRequisitionCustom, undone).write({'done_date': False})
         if any(field in vals for field in APPROVAL_LOCKED_FIELDS):
             self._check_not_in_approval()
         buffer = self.env.context.get('line_tracking_buffer')
@@ -658,6 +670,8 @@ class PurchaseRequisitionCustom(models.Model):
 
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('purchase.requisition.custom') or _('New')
+        if vals.get('state') == 'done' and not vals.get('done_date'):
+            vals['done_date'] = fields.Datetime.now()
         requisition = super(PurchaseRequisitionCustom, self.with_context(skip_line_tracking=True)).create(vals)
         requisition = requisition.with_env(self.env)
 

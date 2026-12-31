@@ -8,7 +8,7 @@
     'author': "Carlos Espetia",
     'website': "http://www.carlosespetia.com",
     'category': 'Uncategorized',
-    'version': '15.0.1.2.0',
+    'version': '15.0.1.3.0',
     'depends': ['base', 'hr', 'purchase', 'purchase_requisition', 'mail', 'fleet', 'minor_expenses'],
     'data': [
         'security/security.xml',

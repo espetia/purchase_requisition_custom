@@ -87,7 +87,9 @@ class CreateExpenseWizard(models.TransientModel):
         })
 
         self.line_ids.write({'expense_register_id': expense.id})
-        self.requisition_id.write({'state': 'authorized'})
+        # a delivered requisition stays in 'done'
+        if self.requisition_id.state != 'done':
+            self.requisition_id.write({'state': 'authorized'})
 
         return {
             'type': 'ir.actions.act_window',

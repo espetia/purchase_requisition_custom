@@ -638,6 +638,11 @@ msgid "Delivered"
 msgstr "Entregado"
 
 #. module: purchase_requisition_custom
+#: model:ir.model.fields,field_description:purchase_requisition_custom.field_purchase_requisition_custom__done_date
+msgid "Delivered On"
+msgstr "Entregado el"
+
+#. module: purchase_requisition_custom
 #: model:ir.model.fields.selection,name:purchase_requisition_custom.selection__purchase_requisition_custom__state__cancel
 msgid "Denied"
 msgstr "Denegado"
@@ -1549,6 +1554,15 @@ msgstr "Mensajes del sitio web"
 #: model:ir.model.fields,help:purchase_requisition_custom.field_purchase_requisition_custom__website_message_ids
 msgid "Website communication history"
 msgstr "Historial de comunicación del sitio web"
+
+#. module: purchase_requisition_custom
+#: model:ir.model.fields,help:purchase_requisition_custom.field_purchase_requisition_custom__done_date
+msgid ""
+"When the requisition was last marked as Delivered. It is cleared if the "
+"requisition leaves that state."
+msgstr ""
+"Cuándo se marcó la requisición como Entregada por última vez. Se vacía si "
+"la requisición sale de ese estado."
 
 #. module: purchase_requisition_custom
 #: code:addons/purchase_requisition_custom/models/requisition.py:0

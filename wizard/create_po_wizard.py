@@ -73,7 +73,8 @@ class CreatePoWizard(models.TransientModel):
 
             # Update state if all lines are ordered
             all_lines = self.env['purchase.requisition.line.custom'].search([('requisition_id', '=', self.requisition_id.id)])
-            if all(l.po_line_id for l in all_lines):
+            # a delivered requisition stays in 'done'
+            if all(l.po_line_id for l in all_lines) and self.requisition_id.state != 'done':
                 self.requisition_id.state = 'waiting'
                 
             return {
@@ -133,7 +134,8 @@ class CreatePoWizard(models.TransientModel):
 
             # 5. Update custom requisition state if all lines are ordered
             all_lines = self.env['purchase.requisition.line.custom'].search([('requisition_id', '=', self.requisition_id.id)])
-            if all(l.po_line_id for l in all_lines):
+            # a delivered requisition stays in 'done'
+            if all(l.po_line_id for l in all_lines) and self.requisition_id.state != 'done':
                 self.requisition_id.state = 'waiting'
                 
             # 6. Redirect user to the new native Purchase Requisition
